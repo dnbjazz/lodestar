@@ -985,10 +985,10 @@ const now=Date.now(),[y,m,d]=nyDate(now);
 for(let k=0;k<14;k++){const dt=new Date(Date.UTC(y,m,d+k)),yy=dt.getUTCFullYear(),mo=dt.getUTCMonth(),dd=dt.getUTCDate(),wd=dt.getUTCDay(),key=iso(yy,mo,dd);
 if(wd===0||wd===6||HOL.includes(key))continue;
 const early=!!EARLY[key],openTs=nyTs(yy,mo,dd,9,30),closeTs=nyTs(yy,mo,dd,EARLY[key]||16,0);
-const info={early,openTs,closeTs,startTs:nyTs(yy,mo,dd,4,0),endTs:nyTs(yy,mo,dd,early?17:20,0)};
+const info={early,openTs,closeTs,preTs:nyTs(yy,mo,dd,4,0),startTs:nyTs(yy,mo,dd-1,21,0),endTs:nyTs(yy,mo,dd,early?17:20,0)};
 if(now>=openTs&&now<closeTs)return{open:true,at:closeTs,...info};
 if(now<openTs)return{open:false,at:openTs,...info}}
-return{open:false,at:now,early:false,openTs:0,closeTs:0,startTs:0,endTs:1}}
+return{open:false,at:now,early:false,openTs:0,closeTs:0,preTs:0,startTs:0,endTs:1}}
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const etT=ts=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'}).format(ts).replace(/\s/g,' ');
 const etWd=ts=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'long'}).format(ts);
@@ -1027,8 +1027,8 @@ return `<div class="wc ${home?'home':''}" data-tz="${tz}">
 <div class="wp"><i class="pd" data-z="dot"></i><span data-z="p"></span><span class="m" data-z="o"></span></div></div>`}
 function market(){
 const s=mktStatus(),now=Date.now();
-const pre=5.5,reg=(s.closeTs-s.openTs)/3600000,aft=(s.endTs-s.closeTs)/3600000,tot=pre+reg+aft;
-const p1=pre/tot*100,p2=(pre+reg)/tot*100;
+const ngt=(s.preTs-s.startTs)/3600000,pre=(s.openTs-s.preTs)/3600000,reg=(s.closeTs-s.openTs)/3600000,aft=(s.endTs-s.closeTs)/3600000,tot=ngt+pre+reg+aft;
+const p0=ngt/tot*100,p1=(ngt+pre)/tot*100,p2=(ngt+pre+reg)/tot*100;
 const tk=(left,ts,tr,al,cl)=>`<span class="tk ${cl||''}" style="left:${left}%;transform:translateX(${tr});text-align:${al}"><b>${etT(ts)} ET</b><br>${kuS(ts)} ${tzCode()}</span>`;
 const sessDay=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'long',month:'long',day:'numeric'}).format(s.openTs);
 const closures=[[2026,10,26,'Thanksgiving Day',0],[2026,10,27,'Day after Thanksgiving',13],[2026,11,24,'Christmas Eve',13],[2026,11,25,'Christmas Day',0],[2027,0,1,"New Year's Day",0],[2027,0,18,'Martin Luther King Jr. Day',0],[2027,1,15,"Presidents' Day",0]].filter(c=>nyTs(c[0],c[1],c[2],23,59)>now).slice(0,6);
@@ -1049,14 +1049,14 @@ return `<div id="mk" data-sess="${s.openTs}" data-start="${s.startTs}" data-end=
 <div class="bar"><i data-tick="mbar"></i></div>
 <span class="pill" data-tick="mpill" style="margin-top:14px"></span></div></div>
 <div class="c"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:20px"><div class="l">${sessDay} · Trading day${s.early?' · Early close':''}</div><div class="l">ET = US Eastern · ${tzCode()} = ${tzCity()===tzCode()?'your time':tzCity()}, ${fmtOff()}</div></div>
-<div style="position:relative"><div style="display:flex;gap:4px"><div class="sg" style="flex:${pre};background:var(--rs);color:var(--t2)">Pre-market</div><div class="sg" style="flex:${reg};background:var(--ac);color:var(--on);font-weight:600">Regular session</div><div class="sg" style="flex:${aft};background:var(--rs);color:var(--t2)">After-hours</div></div><div class="nowm" data-tick="nowm"></div></div>
-<div style="position:relative;height:44px;margin-top:12px">${tk(0,s.startTs,'0','left','edge')}${tk(p1,s.openTs,'-50%','center','hl')}${tk(p2,s.closeTs,'-50%','center','hl')}${tk(100,s.endTs,'-100%','right','edge')}</div></div>
+<div style="position:relative"><div style="display:flex;gap:4px"><div class="sg" style="flex:${ngt};background:var(--rs);color:var(--t2)">Overnight</div><div class="sg" style="flex:${pre};background:var(--rs);color:var(--t2)">Pre-market</div><div class="sg" style="flex:${reg};background:var(--ac);color:var(--on);font-weight:600">Regular session</div><div class="sg" style="flex:${aft};background:var(--rs);color:var(--t2)">After-hours</div></div><div class="nowm" data-tick="nowm"></div></div>
+<div style="position:relative;height:44px;margin-top:12px">${tk(0,s.startTs,'0','left','edge')}${tk(p0,s.preTs,'-50%','center')}${tk(p1,s.openTs,'-50%','center','hl')}${tk(p2,s.closeTs,'-50%','center','hl')}${tk(100,s.endTs,'-100%','right','edge')}</div></div>
 <div class="c"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:18px"><div><div class="l">World clocks</div></div><div class="m">Live · offsets are from your time</div></div>
 <div class="wgrid">${zones().map(clockTile).join('')}</div></div>
 <div class="flex">
 <div class="c" style="flex:1.4 1 520px;padding-bottom:12px"><div class="l" style="margin-bottom:16px">Upcoming closures</div>${clos}</div>
 <div style="flex:1 1 380px;display:flex;flex-direction:column;gap:16px">
-<div class="c"><div class="l" style="margin-bottom:12px">Session hours</div>${rg(s.startTs,s.openTs,['Pre-market'])}${rg(s.openTs,s.closeTs,['Regular session',1])}${rg(s.closeTs,s.endTs,['After-hours'])}<div class="m" style="margin-top:6px">Shown for ${sessDay}. Extended hours vary by trading venue.</div></div>
+<div class="c"><div class="l" style="margin-bottom:12px">Session hours</div>${rg(s.startTs,s.preTs,['Overnight'])}${rg(s.preTs,s.openTs,['Pre-market'])}${rg(s.openTs,s.closeTs,['Regular session',1])}${rg(s.closeTs,s.endTs,['After-hours'])}<div class="m" style="margin-top:6px">Shown for ${sessDay}. Nasdaq, NYSE Arca and other participating venues now trade 23 hours a day, so the overnight session opens the evening before. Trading pauses from 8 to 9 PM ET, Monday to Thursday, and the week runs from Sunday 9 PM to Friday 8 PM ET. The NYSE itself keeps its usual 9:30 AM – 4:00 PM ET session.</div></div>
 <div class="note"><span class="l">Assistant's note</span><div style="line-height:1.55">Boss, ${(()=>{const d=(tzOffMin(S.prefs.tz,now)-tzOffMin('America/New_York',now))/60;return d===0?'your clock matches New York right now':`your clock is ${Math.abs(d)} hour${Math.abs(d)===1?'':'s'} ${d>0?'ahead of':'behind'} New York right now`})()}. That gap changes when the US switches daylight saving time, and these times adjust on their own.</div></div>
 </div></div></div>`}
 function mktTick(){
